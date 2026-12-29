@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Agent Office — Antigravity</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Barra Superior Completa (Contadores + Barras % Reais + Ações) -->
+      <header class="topbar">
+        <div class="brand">
+          <button class="mini-btn" id="btnToggleLeft" title="Mostrar/ocultar painel Escritório">◧</button>
+          <span class="brand-dot" id="connDot" title="Conectado"></span>
+          <div class="brand-stack">
+            <span class="brand-title">Agent Office</span>
+            <span class="mode-badge" id="modeBadge">Ao Vivo</span>
+          </div>
+        </div>
+
+        <!-- Bloco de Contadores -->
+        <div class="counters-bar">
+          <div class="cnt-item">
+            <strong id="cRooms">0</strong>
+            <span>salas</span>
+          </div>
+          <div class="cnt-item">
+            <strong id="cAgents">0</strong>
+            <span>agentes</span>
+          </div>
+          <div class="cnt-item green">
+            <strong id="cWorking">0</strong>
+            <span>trabalhando</span>
+          </div>
+          <div class="cnt-item purple">
+            <strong id="cSubs">0</strong>
+            <span>subagentes</span>
+          </div>
+          <div class="cnt-item cyan" id="cShellsBox">
+            <strong id="cShells">0</strong>
+            <span>⏳ shells</span>
+          </div>
+          <div class="cnt-item warn" id="cWaitBox">
+            <strong id="cWaiting">0</strong>
+            <span>atenção</span>
+          </div>
+        </div>
+
+        <!-- Card de Consumo Real de Tokens com Barras Segmentadas + % -->
+        <div class="usage-card" id="usageCard" title="Clique para ver relatório completo de tokens e calibrar meta">
+          <div class="usage-badge">AG</div>
+          <div class="usage-rows">
+            <div class="usage-row">
+              <span class="u-lbl">5h</span>
+              <div class="seg-bar" id="seg5h"></div>
+              <strong class="u-pct" id="pct5h">0%</strong>
+              <span class="u-tok" id="tok5h">0k</span>
+            </div>
+            <div class="usage-row">
+              <span class="u-lbl">Sem.</span>
+              <div class="seg-bar" id="seg7d"></div>
+              <strong class="u-pct" id="pct7d">0%</strong>
+              <span class="u-tok" id="tok7d">0k</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn" id="btnDemo" title="Simular escritório completo">Testar</button>
+          <button class="btn primary" id="btnNewRoom" title="Criar nova sala/chat">+ Nova Sala</button>
+          <button class="btn icon-btn" id="btnOpenTokens" title="Relatório de Tokens Reais">📊</button>
+          <button class="btn icon-btn" id="btnWifi" title="Celular / PWA / Configurações">📱</button>
+          <button class="btn icon-btn" id="btnSound" title="Alertas sonoros">🔇</button>
+        </div>
+      </header>
+
+      <!-- Palco Principal com Overlays Flutuantes -->
+      <main class="workspace">
+        <section class="canvas-stage" id="canvasStage">
+          <canvas id="officeCanvas"></canvas>
+
+          <!-- Painel Flutuante Esquerdo: Escritório -->
+          <aside class="left-panel" id="leftPanel">
+            <div class="left-head">
+              <span class="left-title">Escritório</span>
+              <span class="badge blue" id="leftTotal">0</span>
+            </div>
+            <input type="text" id="searchInput" class="search-input" placeholder="Buscar agente ou projeto..." />
+            <div class="left-body" id="leftBody"></div>
+          </aside>
+
+          <!-- Feed Flutuante Inferior: Atividade em Tempo Real -->
+          <div class="activity-dock" id="activityDock">
+            <div class="activity-head" id="activityHead">
+              <span>Atividade em tempo real</span>
+              <button class="mini-btn" id="btnToggleActivity" title="Recolher/expandir feed">⌄</button>
+            </div>
+            <div class="activity-list" id="activityList"></div>
+          </div>
+
+          <!-- Controles de Câmera -->
+          <div class="stage-controls">
+            <button class="mini-btn" id="btnZoomIn" title="Aproximar">+</button>
+            <button class="mini-btn" id="btnZoomOut" title="Afastar">−</button>
+            <button class="mini-btn" id="btnResetView" title="Ajustar planta à tela">⌖</button>
+          </div>
+        </section>
+
+        <!-- Drawer Direito Sob Demanda (Detalhes / Tokens) -->
+        <aside class="drawer collapsed" id="drawer">
+          <div class="drawer-header">
+            <div class="drawer-tabs">
+              <button class="tab active" data-tab="details" id="tabDetails">Detalhes</button>
+              <button class="tab" data-tab="tokens" id="tabTokens">Tokens</button>
+              <button class="tab" data-tab="projects" id="tabProjects">Projetos</button>
+            </div>
+            <button class="mini-btn" id="btnCloseDrawer" title="Fechar painel">✕</button>
+          </div>
+          <div class="drawer-body" id="drawerBody"></div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Modal: Nova Sala -->
+    <div class="modal-backdrop hidden" id="modalNewRoom">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Nova Sala / Chat</h3>
+          <button class="mini-btn" data-close="modalNewRoom">✕</button>
+        </div>
+        <form id="formNewRoom" class="modal-form">
+          <label>
+            Modelo da Sala (por padrão mantém o seu atual)
+            <div class="profile-grid">
+              <label class="profile-opt">
+                <input type="radio" name="demandProfile" value="padrao" checked />
+                <div>
+                  <strong>Padrão do Antigravity (Recomendado)</strong>
+                  <span>Mantém seu modelo atual sem alterar qualidade</span>
+                </div>
+              </label>
+              <label class="profile-opt">
+                <input type="radio" name="demandProfile" value="economico" />
+                <div>
+                  <strong>Econômico (opcional)</strong>
+                  <span>flash_lite · tarefas bem simples</span>
+                </div>
+              </label>
+              <label class="profile-opt">
+                <input type="radio" name="demandProfile" value="arquitetura" />
+                <div>
+                  <strong>Máxima profundidade (opcional)</strong>
+                  <span>pro · decisões críticas e auditoria</span>
+                </div>
+              </label>
+            </div>
+          </label>
+          <label>
+            Nome da Sala / Chat (opcional)
+            <input type="text" name="title" placeholder="Ex.: Refatorar checkout" maxlength="80" />
+          </label>
+          <label>
+            Instrução inicial (opcional)
+            <textarea name="prompt" rows="3" placeholder="Descreva a tarefa para o agente já começar..."></textarea>
+          </label>
+          <div class="modal-foot">
+            <button type="button" class="btn" data-close="modalNewRoom">Cancelar</button>
+            <button type="submit" class="btn primary">Criar Sala</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Celular / PWA / Configurações -->
+    <div class="modal-backdrop hidden" id="modalWifi">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Celular (PWA) & Configurações</h3>
+          <button class="mini-btn" data-close="modalWifi">✕</button>
+        </div>
+        <div class="modal-body" id="wifiModalBody"></div>
+      </div>
+    </div>
+
+    <!-- Overlay de PIN -->
+    <div class="modal-backdrop hidden" id="modalPin">
+      <div class="modal-card small">
+        <div class="modal-head">
+          <h3>Desbloquear Agent Office</h3>
+        </div>
+        <form id="formPin" class="modal-form">
+          <p class="hint">Digite o PIN exibido no Agent Office do seu computador para conectar.</p>
+          <input type="text" id="inputPin" placeholder="Ex.: A1B2C3" autocomplete="off" required />
+          <div id="pinError" class="error-text hidden">PIN incorreto. Tente novamente.</div>
+          <button type="submit" class="btn primary">Conectar</button>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
